@@ -3491,15 +3491,15 @@ initializeApp();
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#777777';
-      ctx.font = 'bold 18px Arial';
+      ctx.font = 'bold 16px Arial';
       ctx.fillText('PELANGGAN', M, 200);
 
       ctx.fillStyle = '#171717';
-      ctx.font = 'bold 30px Arial';
+      ctx.font = '22px Arial';
       ctx.fillText(data.customerType || '-', M, 244);
 
       if (data.customerName) {
-        ctx.font = '26px Arial';
+        ctx.font = 'bold 23px Arial';
         ctx.fillText(data.customerName, M, 284);
       }
       y = 340;
@@ -3535,12 +3535,7 @@ initializeApp();
         ctx.textAlign = 'left';
         ctx.fillStyle = '#171717';
         ctx.font = 'bold 22px Arial';
-        r.lines.forEach((ln, i) => ctx.fillText(ln, M + 12, y + 36 + i * 28));
-
-        ctx.font = '15px Arial';
-        ctx.fillStyle = '#777777';
-        ctx.fillText(`SKU: ${it.sku || '-'}`, M + 12,
-          y + 62 + (r.lines.length - 1) * 28);
+        r.lines.forEach((ln, i) => ctx.fillText(ln, M + 12, y + 32 + i * 26));
 
         ctx.fillStyle = '#333333';
         ctx.font = '21px Arial';
@@ -3578,7 +3573,7 @@ initializeApp();
 
       ctx.textAlign = 'right';
       ctx.fillStyle = '#171717';
-      ctx.font = 'bold 40px Arial';
+      ctx.font = 'bold 26px Arial';
       ctx.fillText(money(data.total), W - M, y + 60);
 
             /* payment (Nota only) + date, pinned to the bottom above the footer */
@@ -3639,11 +3634,11 @@ initializeApp();
     const logo = await loadLogo();
 
     const measure = document.createElement('canvas').getContext('2d');
-    measure.font = 'bold 22px Arial';
+    measure.font = 'bold 20px Arial';
 
     const rows = data.items.map(item => {
-      const lines = wrapText(measure, item.name, 470, 2);
-      return { item, lines, h: 56 + lines.length * 28 };
+      const lines = wrapText(measure, item.name, 520, 4);
+      return { item, lines, h: 32 + lines.length * 26 };
     });
 
     const HEAD1 = 340, HEADN = 130, TABLE_HEAD = 56;
