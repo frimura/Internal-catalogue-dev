@@ -3669,46 +3669,7 @@ initializeApp();
     pages.push(cur);
 
     return pages.map((p, i) => drawPage(p, i, pages.length, logo, data));
-  }
-
-  async function generatePages(data) {
-    const logo = await loadLogo();
-
-    const measure = document.createElement('canvas').getContext('2d');
-    measure.font = 'bold 20px Arial';
-
-    const rows = data.items.map(item => {
-      const lines = wrapText(measure, item.name, 520, 4);
-      return { item, lines, h: 32 + lines.length * 26 };
-    });
-
-    const HEAD1 = 340, HEADN = 130, TABLE_HEAD = 56;
-    const TOTALS = 290 + (Number(data.shipping) > 0 ? 90 : 0);
-    const limit = H - FOOT - 20;
-
-    const pages = [];
-    let cur = { rows: [], first: true };
-    let y = HEAD1 + TABLE_HEAD;
-
-    rows.forEach(r => {
-      if (y + r.h > limit) {
-        pages.push(cur);
-        cur = { rows: [], first: false };
-        y = HEADN + TABLE_HEAD;
-      }
-      cur.rows.push(r);
-      y += r.h;
-    });
-
-    if (y + TOTALS > limit) {
-      pages.push(cur);
-      cur = { rows: [], first: false };
-    }
-    cur.totals = true;
-    pages.push(cur);
-
-    return pages.map((p, i) => drawPage(p, i, pages.length, logo, data));
-  }
+ 
   /* ---------- share sheet + WhatsApp ---------- */
   const WA_NUMBER = '6287877888865';
 
