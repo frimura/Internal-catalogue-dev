@@ -1886,7 +1886,7 @@ function saveCurrentOrder() {
     showToast(`${order.invoiceNumber} saved`);
   if (window.syncSavedToServer) window.syncSavedToServer(order);
 }
-/* ---------- customer badge + date filter (Saved Orders) ---------- */
+/* ---------- customer badge + date filter + search (Saved Orders) ---------- */
 function typeBadge(type) {
   const s = String(type || '').toLowerCase();
   let cls = '', label = '';
@@ -1896,7 +1896,9 @@ function typeBadge(type) {
   return label ? `<em class="type-badge ${cls}">${label}</em>` : '';
 }
 
-var DATE_FILTER = { value: '' };   // '' = all dates, else YYYY-MM-DD
+var DATE_BACK_MAX = 5;                         // how far back the buttons can go
+var DATE_FILTER = { value: '', days: 1 };      // value = last day (YYYY-MM-DD, '' = all); days = span
+var ORDER_SEARCH = '';                         // lower-case search text
 
 function dateKey(value) {
   const d = new Date(value);
@@ -1905,34 +1907,97 @@ function dateKey(value) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+function addDays(key, n) {
+  const [y, m, d] = key.split('-').map(Number);
+  return dateKey(new Date(y, m - 1, d + n));
+}
+
+// A search looks through every date, so it overrides the date filter.
 function matchesDate(value) {
-  return !(DATE_FILTER && DATE_FILTER.value) || dateKey(value) === DATE_FILTER.value;
+  if (ORDER_SEARCH) return true;
+  if (!DATE_FILTER.value) return true;
+  const key = dateKey(value);
+  if (!key) return false;
+  return key >= addDays(DATE_FILTER.value, -(DATE_FILTER.days - 1)) &&
+         key <= DATE_FILTER.value;
+}
+
+// Works for a local order and for a server order (both field styles)
+function matchesSearch(order) {
+  if (!ORDER_SEARCH) return true;
+  const text = [
+    order.order_no, order.orderNo, order.invoiceNumber, order.id,
+    order.customer_name, order.name,
+    order.customer_type, order.customerType,
+    order.sender_name, order.recipient_name, order.requesterName,
+    ...(order.items || []).flatMap(item => [item.sku, item.name])
+  ].join(' ').toLowerCase();
+  return ORDER_SEARCH.split(/\s+/).every(word => text.includes(word));
 }
 
 function paintDateBar() {
   const input = $('dateFilter');
   if (!input) return;
-  input.value = DATE_FILTER.value;
-  $('dateToday')?.classList.toggle('is-active', DATE_FILTER.value === dateKey(new Date()));
-  $('dateAll')?.classList.toggle('is-active', DATE_FILTER.value === '');
+  const today = dateKey(new Date());
+  const { value, days } = DATE_FILTER;
+
+  input.value = value;
+  $('dateToday')?.classList.toggle('is-active', value === today && days === 1);
+  $('dateRange')?.classList.toggle('is-active', !!value && days > 1);
+  $('dateAll')?.classList.toggle('is-active', value === '');
+
+  const single = value && days === 1;
+  const prev = $('datePrev');
+  const next = $('dateNext');
+  if (prev) prev.disabled = !!single && value <= addDays(today, -DATE_BACK_MAX);
+  if (next) next.disabled = !single || value >= today;
 }
 
-function setDateFilter(value) {
+function setDateFilter(value, days = 1) {
   DATE_FILTER.value = value || '';
+  DATE_FILTER.days = value ? days : 1;
   paintDateBar();
   renderSavedOrders();
   if (typeof window.onDateFilterChange === 'function') window.onDateFilterChange();
 }
 
-DATE_FILTER.value = dateKey(new Date());      // default view = today
+DATE_FILTER.value = dateKey(new Date());       // default view = today
 $('dateToday')?.addEventListener('click', () => setDateFilter(dateKey(new Date())));
 $('dateAll')?.addEventListener('click', () => setDateFilter(''));
 $('dateFilter')?.addEventListener('change', e => setDateFilter(e.target.value));
+
+// Today and the 5 days before it (Saturday shows back to Monday)
+$('dateRange')?.addEventListener('click', () =>
+  setDateFilter(dateKey(new Date()), DATE_BACK_MAX + 1));
+
+$('datePrev')?.addEventListener('click', () => {
+  const today = dateKey(new Date());
+  const single = DATE_FILTER.value && DATE_FILTER.days === 1;
+  setDateFilter(addDays(single ? DATE_FILTER.value : today, -1));
+});
+
+$('dateNext')?.addEventListener('click', () => {
+  if (!DATE_FILTER.value || DATE_FILTER.days !== 1) return;
+  setDateFilter(addDays(DATE_FILTER.value, 1));
+});
+
+$('orderSearch')?.addEventListener('input', e => {
+  const was = !!ORDER_SEARCH;
+  ORDER_SEARCH = e.target.value.trim().toLowerCase();
+  renderSavedOrders();
+  // Starting or ending a search changes how much the server list must load
+  if (was !== !!ORDER_SEARCH) {
+    if (typeof window.onDateFilterChange === 'function') window.onDateFilterChange();
+  } else if (typeof window.onSearchChange === 'function') {
+    window.onSearchChange();
+  }
+});
 paintDateBar();
+
 function renderSavedOrders() {
   const host = $('savedOrdersList');
 
-   const shown = savedOrders.filter(order => matchesDate(order.createdAt));
+   const shown = savedOrders.filter(order => matchesDate(order.createdAt) && matchesSearch(order));
 
   $('savedOrdersSubtitle').textContent =
     shown.length === savedOrders.length
@@ -1944,8 +2009,8 @@ function renderSavedOrders() {
     if (!shown.length) {
     host.innerHTML = `
       <div class="empty">
-        <strong>${savedOrders.length ? 'No orders on this date' : 'No saved orders'}</strong>
-        <span>${savedOrders.length ? 'Press "All" to see every date.' : 'Save an order from your cart.'}</span>
+        <strong>${ORDER_SEARCH ? 'No orders match your search' : (savedOrders.length ? 'No orders on this date' : 'No saved orders')}</strong>
+       <span>${ORDER_SEARCH ? 'Try another word.' : (savedOrders.length ? 'Press "All" to see every date.' : 'Save an order from your cart.')}</span>
       </div>
     `;
     return;
@@ -3043,9 +3108,82 @@ function initSwipe() {
   const savedPanel = $('savedOrdersPanel');
   if (savedPanel) savedPanel.style.overflowX = 'hidden';
 }
+/* ---------- new day: pending cart from an earlier day ---------- */
+var DAY_CHECK_KEY = 'centi_day_checked_v1';
+
+function dayStartCheck() {
+  const today = dateKey(new Date()).replace(/-/g, '');
+
+  let checked = '';
+  try { checked = localStorage.getItem(DAY_CHECK_KEY) || ''; } catch (e) {}
+  if (checked === today) return;                    // already handled today
+
+  // Wait while another dialog is open; the next check will retry
+  const identity = $('requesterIdentityOverlay');
+  if (
+    $('dayStartOverlay') || $('notaPopupOverlay') || $('salesmanRecipientOverlay') ||
+    $('invoiceNoOverlay') || $('orderPromptOverlay') || $('telegramPaymentOverlay') ||
+    (identity && identity.style.display === 'flex')
+  ) return;
+
+  const mark = () => { try { localStorage.setItem(DAY_CHECK_KEY, today); } catch (e) {} };
+
+  const no = localStorage.getItem(CART_NO_KEY) || '';
+  const stale = /^\d{8}/.test(no) && no.slice(0, 8) < today;
+  const count = cartValues().length;
+
+  if (!stale) { mark(); return; }
+  if (!count) { setCartNo(''); mark(); return; }    // empty cart: just renew the number
+
+  const id = currentLanguage === 'id';
+  const was = `${no.slice(6, 8)}/${no.slice(4, 6)}/${no.slice(0, 4)}`;
+
+  const overlay = document.createElement('div');
+  overlay.id = 'dayStartOverlay';
+  overlay.className = 'salesman-recipient-overlay';
+  overlay.innerHTML = `
+    <section class="salesman-recipient-dialog" role="dialog" aria-modal="true">
+      <h2>${id ? 'Selamat pagi!' : 'Good morning!'}</h2>
+      <p class="order-prompt-text">
+        ${id ? 'Mulai keranjang baru untuk hari ini?' : 'Start a new Cart for the day?'}
+      </p>
+      <p class="order-prompt-summary">
+        CAT-${esc(no)} · ${count} ${id ? 'produk' : 'products'} · ${esc(was)}
+      </p>
+      <p class="order-prompt-summary">
+        ${id ? 'Keranjang lama akan dikosongkan. Simpan dulu jika masih dibutuhkan.'
+             : 'The old cart will be emptied. Save it first if you still need it.'}
+      </p>
+      <div class="salesman-recipient-actions">
+        <button id="dayStartKeep" type="button">${id ? 'Simpan dulu' : 'Keep it'}</button>
+        <button id="dayStartNew" class="primary-button" type="button">
+          ${id ? 'Keranjang baru' : 'New cart'}
+        </button>
+      </div>
+    </section>`;
+  document.body.appendChild(overlay);
+
+  $('dayStartKeep').onclick = () => { mark(); overlay.remove(); };
+  $('dayStartNew').onclick = () => {
+    cart = {};
+    saveCart();                 // also clears the number, ongkir and source
+    mark();
+    overlay.remove();
+    showToast(id ? 'Keranjang baru siap' : 'New cart ready');
+  };
+}
+
+function initDayStart() {
+  setTimeout(dayStartCheck, 1500);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) dayStartCheck();
+  });
+  setInterval(dayStartCheck, 60000);
+}
 function initializeApp() {
   bindEvents();
     initSwipe();
+  initDayStart();
   applyLanguage();
   ensureRequesterIdentity();
 
