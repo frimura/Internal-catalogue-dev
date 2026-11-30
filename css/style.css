@@ -2573,27 +2573,39 @@ main {
 .type-badge.p3d     { background: #f3e8ff; color: #7e22ce; }
 .type-badge.offline { background: #ffe4e6; color: #be123c; }
 
-/* Date filter bar */
+/* Saved Orders: date bar + search (replace the old .date-bar rules) */
 .date-bar {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 8px;
-  margin: 10px 16px 0;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 8px 14px 0;
 }
 .date-bar button,
-.date-bar input {
-  min-height: 38px;
-  padding: 0 12px;
+.date-bar input[type="date"] {
+  height: 38px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: var(--white);
+  background: #fff;
   color: var(--ink);
-  font-size: 12.5px;
   font-weight: 700;
+  font-size: 13px;
 }
-.date-bar button.is-active {
-  border-color: var(--green);
-  background: #e8f5ef;
-  color: var(--green-dark);
+.date-bar button { padding: 0 10px; white-space: nowrap; }
+.date-bar #datePrev, .date-bar #dateNext { width: 38px; padding: 0; font-size: 18px; }
+.date-bar input[type="date"] { flex: 1; min-width: 0; padding: 0 8px; }
+.date-bar button.is-active { background: #8f0010; border-color: #8f0010; color: #fff; }
+.date-bar button:disabled { opacity: .35; }
+
+.order-search { padding: 8px 14px 4px; }
+.order-search input {
+  width: 100%;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0 12px;
+  font-size: 14px;
+  background: #fff;
+  color: var(--ink);
+  box-sizing: border-box;
 }
 .doc-tag.jb { background: #dcfce7; color: #166534; }
