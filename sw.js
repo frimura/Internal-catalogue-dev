@@ -1,5 +1,5 @@
 
-const CACHE = 'centi-catalog-shell-v42';
+const CACHE = 'centi-catalog-shell-v43';
 
 const FILES = [
   './',
