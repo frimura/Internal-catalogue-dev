@@ -3445,7 +3445,7 @@ initializeApp();
     });
   }
 
-  /* ---------- page drawing ---------- */
+/* ---------- page drawing ---------- */
   const FOOT_H = 140;   // footer height (Syarat & Ketentuan)
   const TERMS = [
     '1. Nota berlaku sebagai bukti garansi, nota hilang membatalkan garansi',
@@ -3597,25 +3597,27 @@ initializeApp();
       hline(y, '#e5e7eb', 1);
       y += 4;
       const line = (label, value, strong) => {
+        const base = strong ? 27 : 22;
         ctx.textAlign = 'right';
         ctx.fillStyle = strong ? '#171717' : '#555555';
         ctx.font = (strong ? 'bold 22px' : '20px') + ' Arial';
-        ctx.fillText(label, LX, y + (strong ? 34 : 28));
+        ctx.fillText(label, LX, y + base);
         ctx.fillStyle = '#171717';
-        ctx.fillText(value, VX, y + (strong ? 34 : 28));
-        y += strong ? 46 : 32;
+        ctx.fillText(value, VX, y + base);
+        y += strong ? 34 : 30;
       };
       if (ship > 0 || disc > 0) {
         line('Sub Total', money(data.total - ship + disc));
         if (disc > 0) line('Diskon', '- ' + money(disc));
         if (ship > 0) line('Ongkos Kirim', money(ship));
+        /* short rule only under the price column */
         ctx.strokeStyle = '#171717';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(480, y + 2);
+        ctx.moveTo(VX - 150, y + 2);
         ctx.lineTo(W - M, y + 2);
         ctx.stroke();
-        y += 4;
+        y += 6;
       }
       line('Grand Total', money(data.total), true);
     }
@@ -3644,8 +3646,11 @@ initializeApp();
     });
 
     const HEAD1 = 320, HEADN = 130, TABLE_HEAD = 56;
-    const TOTALS = 60 + ((Number(data.shipping) > 0 || Number(data.discount) > 0) ? 36 + (Number(data.shipping) > 0 ? 32 : 0) + (Number(data.discount) > 0 ? 32 : 0) : 0);
-    const limit = H - FOOT_H - 10;
+    const extra = (Number(data.shipping) > 0 ? 1 : 0) + (Number(data.discount) > 0 ? 1 : 0);
+    const hasSub = extra > 0;
+    // 1 rule + 4 gap, (sub + extras) rows of 30, short rule 6, grand 34
+    const TOTALS = 5 + (hasSub ? (1 + extra) * 30 + 6 : 0) + 34;
+    const limit = H - FOOT_H - 4;
 
     const pages = [];
     let cur = { rows: [], first: true };
