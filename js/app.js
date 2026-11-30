@@ -3669,7 +3669,7 @@ initializeApp();
     pages.push(cur);
 
     return pages.map((p, i) => drawPage(p, i, pages.length, logo, data));
- 
+  }
   /* ---------- share sheet + WhatsApp ---------- */
   const WA_NUMBER = '6287877888865';
 
