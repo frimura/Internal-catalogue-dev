@@ -3446,6 +3446,13 @@ initializeApp();
   }
 
   /* ---------- page drawing ---------- */
+  const FOOT_H = 140;   // footer height (Syarat & Ketentuan)
+  const TERMS = [
+    '1. Nota berlaku sebagai bukti garansi, nota hilang membatalkan garansi',
+    '2. Garansi produk yang sudah discontinue akan disarankan untuk tukar produk lain',
+    '3. Garansi tidak berlaku jika segel rusak, atau disebabkan kesalahan pengguna',
+    '4. PT. Centra Teknologi Indonesia tidak menerima pembelian dengan nota kosong'
+  ];
   function drawPage(page, index, totalPages, logo, data) {
     const c = document.createElement('canvas');
     c.width = W;
@@ -3464,9 +3471,11 @@ initializeApp();
       ctx.stroke();
     };
 
+    const isInv = data.docType === 'Invoice';
+    const title = isInv ? 'Invoice' : 'Nota Pembayaran';
     let y;
 
-    /* header */
+    /* header: logo + title (as before) */
     if (logo) {
       const lw = page.first ? 440 : 300;
       const lh = lw * logo.height / logo.width;
@@ -3483,29 +3492,61 @@ initializeApp();
 
     if (page.first) {
       ctx.font = 'bold 40px Arial';
-            ctx.fillText(data.docType === 'Invoice' ? 'Invoice' : 'Nota Pembayaran', W - M, 78);
+      ctx.fillText(title, W - M, 78);
       ctx.font = '20px Arial';
       ctx.fillStyle = '#777777';
-      ctx.fillText(String(data.invoiceNumber).replace(/^INV-/, data.docType === 'Invoice' ? 'INV-' : 'NOT-'), W - M, 112);
+      ctx.fillText(String(data.invoiceNumber).replace(/^INV-/, isInv ? 'INV-' : 'NOT-'), W - M, 112);
       hline(150, '#171717', 2);
 
+      /* info block: alamat | kepada | term + tanggal */
+      const top = 184, lh2 = 28;
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#777777';
-      ctx.font = 'bold 16px Arial';
-      ctx.fillText('PELANGGAN', M, 200);
-
       ctx.fillStyle = '#171717';
-      ctx.font = '22px Arial';
-      ctx.fillText(data.customerType || '-', M, 244);
+      ctx.font = '20px Arial';
+      ctx.fillText('PT. Centra Teknologi Indonesia', M, top);
+      ctx.font = '19px Arial';
+      ['Condongcatur, Depok, Sleman', 'DI Yogyakarta, 55283', 'Indonesia', '0878-7788-8865']
+        .forEach((t, i) => ctx.fillText(t, M, top + (i + 1) * lh2));
 
+      const kx = 385;
+      ctx.font = '20px Arial';
+      ctx.fillText('Kepada:', kx, top);
+      const kw = ctx.measureText('Kepada:  ').width;
+      const maxK = 305;
+      ctx.font = '20px Arial';
+      const kl = wrapText(ctx, data.customerType || '-', maxK - kw, 2);
+      kl.forEach((t, i) => ctx.fillText(t, kx + kw, top + i * lh2));
       if (data.customerName) {
-        ctx.font = 'bold 23px Arial';
-        ctx.fillText(data.customerName, M, 284);
+        ctx.font = '19px Arial';
+        wrapText(ctx, data.customerName, maxK, 2)
+          .forEach((t, i) => ctx.fillText(t, kx, top + (kl.length + i) * lh2));
       }
-      y = 340;
+
+      const lx = 700;
+      let ry = top;
+      const row = (label, value) => {
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#171717';
+        ctx.font = '19px Arial';
+        ctx.fillText(label, lx, ry);
+        ctx.textAlign = 'right';
+        ctx.font = '19px Arial';
+        ctx.fillText(value, W - M, ry);
+        ry += lh2;
+      };
+      if (data.payment) row('Term', data.payment);
+      {
+        const d = new Date(data.createdAt);
+        row('Tanggal', d.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }));
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#777777';
+        ctx.font = '17px Arial';
+        ctx.fillText(d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }), W - M, ry - 4);
+      }
+      y = 320;
     } else {
       ctx.font = 'bold 26px Arial';
-            ctx.fillText((data.docType === 'Invoice' ? 'Invoice' : 'Nota Pembayaran') + ' (lanjutan)', W - M, 60);
+      ctx.fillText(title + ' (lanjutan)  ' + (index + 1) + '/' + totalPages, W - M, 60);
       hline(105, '#171717', 2);
       y = 130;
     }
@@ -3534,100 +3575,100 @@ initializeApp();
 
         ctx.textAlign = 'left';
         ctx.fillStyle = '#171717';
-        ctx.font = 'bold 22px Arial';
-        r.lines.forEach((ln, i) => ctx.fillText(ln, M + 12, y + 32 + i * 26));
+        ctx.font = '19px Arial';
+        r.lines.forEach((ln, i) => ctx.fillText(ln, M + 12, y + 26 + i * 24));
 
         ctx.fillStyle = '#333333';
-        ctx.font = '21px Arial';
+        ctx.font = '19px Arial';
         ctx.textAlign = 'right';
-        ctx.fillText(String(qty), 650, y + 36);
-        ctx.fillText(money(price), 820, y + 36);
-        ctx.fillText(money(price * qty), W - M - 12, y + 36);
+        ctx.fillText(String(qty), 650, y + 26);
+        ctx.fillText(money(price), 820, y + 26);
+        ctx.fillText(money(price * qty), W - M - 12, y + 26);
 
         y += r.h;
       });
     }
 
-        /* totals (last page only) */
+    /* totals (last page only): labels under HARGA, values under SUBTOTAL */
     if (page.totals) {
-      if (Number(data.shipping) > 0) {
-        hline(y, '#e5e7eb', 1);
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#777777';
-        ctx.font = '22px Arial';
-        ctx.fillText('Subtotal', M, y + 38);
-        ctx.fillText('Ongkir', M, y + 76);
+      const ship = Number(data.shipping) || 0;
+      const disc = Number(data.discount) || 0;
+      const LX = 820, VX = W - M - 12;
+      hline(y, '#e5e7eb', 1);
+      y += 4;
+      const line = (label, value, strong) => {
         ctx.textAlign = 'right';
+        ctx.fillStyle = strong ? '#171717' : '#555555';
+        ctx.font = (strong ? 'bold 22px' : '20px') + ' Arial';
+        ctx.fillText(label, LX, y + (strong ? 34 : 28));
         ctx.fillStyle = '#171717';
-        ctx.font = 'bold 22px Arial';
-        ctx.fillText(money(data.total - data.shipping), W - M, y + 38);
-        ctx.fillText(money(data.shipping), W - M, y + 76);
-        y += 90;
+        ctx.fillText(value, VX, y + (strong ? 34 : 28));
+        y += strong ? 46 : 32;
+      };
+      if (ship > 0 || disc > 0) {
+        line('Sub Total', money(data.total - ship + disc));
+        if (disc > 0) line('Diskon', '- ' + money(disc));
+        if (ship > 0) line('Ongkos Kirim', money(ship));
+        ctx.strokeStyle = '#171717';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(480, y + 2);
+        ctx.lineTo(W - M, y + 2);
+        ctx.stroke();
+        y += 4;
       }
-      hline(y, '#171717', 2);
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#777777';
-      ctx.font = 'bold 22px Arial';
-      ctx.fillText('GRAND TOTAL', M, y + 58);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#171717';
-      ctx.font = 'bold 26px Arial';
-      ctx.fillText(money(data.total), W - M, y + 60);
-
-            /* payment (Nota only) + date, pinned to the bottom above the footer */
-      const isInv = data.docType === 'Invoice';
-      const by = H - FOOT - (isInv ? 80 : 160);
-      hline(by, '#cfd3da', 1);
-
-      let dy = by + 50;
-
-      if (!isInv) {
-        ctx.textAlign = 'left';
-        ctx.fillStyle = '#777777';
-        ctx.font = '22px Arial';
-        ctx.fillText('Pembayaran', M, dy);
-        ctx.textAlign = 'right';
-        ctx.fillStyle = '#171717';
-        ctx.font = 'bold 26px Arial';
-        ctx.fillText(data.payment, W - M, dy);
-
-        hline(by + 80, '#cfd3da', 1);
-        dy = by + 130;
-      }
-
-      ctx.textAlign = 'left';
-      ctx.fillStyle = '#777777';
-      ctx.font = '22px Arial';
-      ctx.fillText('Tanggal dibuat', M, dy);
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#171717';
-      ctx.font = '24px Arial';
-      ctx.fillText(formatDate(data.createdAt), W - M, dy);
+      line('Grand Total', money(data.total), true);
     }
 
-    /* footer on every page */
-    hline(H - FOOT, '#cfd3da', 1);
-
-    if (totalPages > 1) {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#777777';
-      ctx.font = '16px Arial';
-      ctx.fillText(`Halaman ${index + 1}/${totalPages}`, W - M, H - FOOT + 30);
-    }
-
-    ctx.textAlign = 'center';
+    /* footer: Syarat & Ketentuan (small) */
+    hline(H - FOOT_H, '#cfd3da', 1);
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#666666';
-    ctx.font = '19px Arial';
-        ctx.fillText(
-      data.docType === 'Invoice'
-        ? 'Terima kasih telah berbelanja di Centi Store'
-        : FOOTER_TEXT,
-      W / 2, H - 28
-    );
+    ctx.font = 'bold 14px Arial';
+    ctx.fillText('Syarat & Ketentuan:', M, H - FOOT_H + 26);
+    ctx.font = '13px Arial';
+    TERMS.forEach((t, i) => ctx.fillText(t, M, H - FOOT_H + 48 + i * 19));
 
     return c;
+  }
+
+  async function generatePages(data) {
+    const logo = await loadLogo();
+
+    const measure = document.createElement('canvas').getContext('2d');
+    measure.font = '19px Arial';
+
+    const rows = data.items.map(item => {
+      const lines = wrapText(measure, item.name, 480, 2);
+      return { item, lines, h: 14 + lines.length * 24 };
+    });
+
+    const HEAD1 = 320, HEADN = 130, TABLE_HEAD = 56;
+    const TOTALS = 60 + ((Number(data.shipping) > 0 || Number(data.discount) > 0) ? 36 + (Number(data.shipping) > 0 ? 32 : 0) + (Number(data.discount) > 0 ? 32 : 0) : 0);
+    const limit = H - FOOT_H - 10;
+
+    const pages = [];
+    let cur = { rows: [], first: true };
+    let y = HEAD1 + TABLE_HEAD;
+
+    rows.forEach(r => {
+      if (y + r.h > limit) {
+        pages.push(cur);
+        cur = { rows: [], first: false };
+        y = HEADN + TABLE_HEAD;
+      }
+      cur.rows.push(r);
+      y += r.h;
+    });
+
+    if (y + TOTALS > limit) {
+      pages.push(cur);
+      cur = { rows: [], first: false };
+    }
+    cur.totals = true;
+    pages.push(cur);
+
+    return pages.map((p, i) => drawPage(p, i, pages.length, logo, data));
   }
 
   async function generatePages(data) {
