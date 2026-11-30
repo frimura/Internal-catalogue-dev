@@ -286,6 +286,7 @@
     return serverOrders.filter(order => {
       if (hideDone && order.status === 'completed') return false;
        if (!matchesDate(order.created_at)) return false;
+     if (!matchesSearch(order)) return false;
 
       if (
         personFilter &&
@@ -532,7 +533,7 @@ const EVENT_LABELS = {
     try {
             const result = await callApi({
         action: 'list',
-        limit: DATE_FILTER.value ? Math.max(serverLimit, 300) : serverLimit
+        limit: (DATE_FILTER.value || ORDER_SEARCH) ? Math.max(serverLimit, 300) : serverLimit
       });
 
       serverOrders = result.orders || [];
@@ -1101,6 +1102,7 @@ const EVENT_LABELS = {
     renderServerOrders();
     void loadServerOrders();
   };
+ window.onSearchChange = renderServerOrders;
    window.saveOrderToServer = saveOrderToServer;
 
   // Called after "Save order" (local). If the same number is on the server,
