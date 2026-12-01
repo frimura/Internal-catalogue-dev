@@ -1959,7 +1959,7 @@ function paintDateBar() {
   const loc = currentLanguage === 'id' ? 'id-ID' : 'en-GB';
   const fmt = key => {
     const [y, m, d] = key.split('-').map(Number);
-    return new Date(y, m - 1, d).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' });
+        return new Date(y, m - 1, d).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
   };
   label.textContent = !value
     ? (currentLanguage === 'id' ? 'Semua tanggal' : 'All dates')
@@ -1988,6 +1988,7 @@ DATE_FILTER.value = dateKey(new Date());       // default view = today
 $('dateToday')?.addEventListener('click', () => setDateFilter(dateKey(new Date())));
 $('dateAll')?.addEventListener('click', () => setDateFilter(''));
 $('dateFilter')?.addEventListener('change', e => setDateFilter(e.target.value));
+$('dateFilter')?.addEventListener('click', e => { try { e.target.showPicker(); } catch (err) { /* ignore */ } });
 
 $('datePrev')?.addEventListener('click', () => {
   const today = dateKey(new Date());
