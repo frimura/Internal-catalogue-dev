@@ -1023,7 +1023,7 @@ fetchAndDisplayProductStock(sku);
   $('quantityOverlay').classList.remove('hidden');
   $('quantityPanel').classList.remove('hidden');
      $('quantityGallery').scrollLeft = 0;
-}
+  
   // PC: jump straight into the quantity box so typed digits go in
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
     setTimeout(() => {
@@ -1032,10 +1032,12 @@ fetchAndDisplayProductStock(sku);
       q.select();
     }, 60);
   }
+}
 function closeQuantitySelector() {
   $('quantityOverlay').classList.add('hidden');
   $('quantityPanel').classList.add('hidden');
   selectedProduct = null;
+  setTimeout(() => focusSearch(), 60);
 }
 
 function updateQuantitySubtotal() {
@@ -2382,6 +2384,7 @@ function closeSavedOrders() {
   $('savedOrdersOverlay').classList.add('hidden');
   $('savedOrdersPanel').classList.remove('open');
   $('savedOrdersPanel').setAttribute('aria-hidden', 'true');
+   setTimeout(() => focusSearch(), 60);
 }
 
 /* =========================================================
@@ -2660,6 +2663,7 @@ function closeCart() {
   $('cartPanel').classList.remove('open');
   $('cartPanel').setAttribute('aria-hidden', 'true');
    releasePanelBackGuard();
+    setTimeout(() => focusSearch(), 60);
 }
 
 function openSettings() {
@@ -3245,7 +3249,125 @@ function dayStartCheck() {
     showToast(id ? 'Keranjang baru siap' : 'New cart ready');
   };
 }
+/* =========================================================
+   PC EXTRAS: search always focused + description peek on hover
+   (both do nothing on phones / touch screens)
+   ========================================================= */
+function isPcPointer() {
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
 
+// True when the catalogue itself is what the user is looking at
+function catalogIdle() {
+  const open = id => $(id)?.classList.contains('open');
+  const docked = window.innerWidth >= 1000;          // cart is docked on wide screens
+
+  if (!docked && open('cartPanel')) return false;
+  if (open('savedOrdersPanel') || open('viewOrderPanel') ||
+      open('importOrderPanel') || open('inboxPanel')) return false;
+  if (!$('quantityPanel')?.classList.contains('hidden')) return false;
+  if (!$('settingsPanel')?.classList.contains('hidden')) return false;
+  if (document.querySelector('.salesman-recipient-overlay, #notaPopupOverlay')) return false;
+
+  const identity = $('requesterIdentityOverlay');
+  if (identity && identity.style.display === 'flex') return false;
+  return true;
+}
+
+function focusSearch(selectText = true) {
+  if (!isPcPointer() || !catalogIdle()) return;
+  const input = $('searchInput');
+  if (!input) return;
+  input.focus({ preventScroll: true });
+  if (selectText) input.select();
+}
+
+function initSearchFocus() {
+  setTimeout(() => focusSearch(false), 400);
+  window.addEventListener('focus', () => setTimeout(() => focusSearch(false), 50));
+
+  // Type anywhere on the catalogue and the letters go to the search box
+  document.addEventListener('keydown', event => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key.length !== 1) return;
+    const el = document.activeElement;
+    if (el && (/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || el.isContentEditable)) return;
+    if (!isPcPointer() || !catalogIdle()) return;
+    $('searchInput')?.focus({ preventScroll: true });
+  });
+}
+
+/* ---------- description peek: floats to the right of the hovered card ---------- */
+function initDescPeek() {
+  let box = null;
+  let timer = 0;
+  let currentCard = null;
+
+  const hide = () => {
+    clearTimeout(timer);
+    currentCard = null;
+    if (box) box.classList.remove('show');
+  };
+
+  function place(card) {
+    const r = card.getBoundingClientRect();
+    const width = 340;
+
+    // Don't slide under the docked cart on wide screens
+    let limit = window.innerWidth;
+    const cart = $('cartPanel')?.getBoundingClientRect();
+    if (cart && cart.width && cart.left > 0 && cart.left < limit &&
+        !document.body.classList.contains('cart-collapsed')) limit = cart.left;
+
+    let left = r.right + 10;
+    if (left + width > limit - 8) left = Math.max(8, r.left - width - 10);   // flip to the left
+
+    box.style.width = width + 'px';
+    box.style.left = left + 'px';
+    box.style.top = '0px';
+    const height = box.offsetHeight;
+    const top = Math.min(Math.max(8, r.top), window.innerHeight - height - 8);
+    box.style.top = Math.max(8, top) + 'px';
+  }
+
+  function show(card) {
+    const sku = card.querySelector('[data-add]')?.dataset.add;
+    const product = products.find(item => item.sku === sku);
+    const text = product ? descriptionToText(product.description) : '';
+    if (!text) { hide(); return; }
+
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'descPeek';
+      document.body.appendChild(box);
+    }
+
+    box.innerHTML =
+      `<strong>${esc(product.short || product.name || product.sku)}</strong>` +
+      `<p>${esc(text)}</p>`;
+    place(card);
+    box.classList.add('show');
+  }
+
+  const list = $('productList');
+  if (!list) return;
+
+  list.addEventListener('mouseover', event => {
+    if (!isPcPointer()) return;
+    const card = event.target.closest('.product-card');
+    if (!card || card === currentCard) return;
+    clearTimeout(timer);
+    currentCard = card;
+    box?.classList.remove('show');
+    timer = setTimeout(() => { if (currentCard === card) show(card); }, 250);
+  });
+
+  list.addEventListener('mouseleave', hide);
+  list.addEventListener('click', hide);
+  window.addEventListener('scroll', hide, { passive: true });
+  window.addEventListener('blur', hide);
+  document.addEventListener('keydown', hide);
+}
 function initDayStart() {
   setTimeout(dayStartCheck, 1500);
   document.addEventListener('visibilitychange', () => {
@@ -3257,6 +3379,8 @@ function initializeApp() {
   bindEvents();
     initSwipe();
   initDayStart();
+    initSearchFocus();
+  initDescPeek();
   applyLanguage();
   ensureRequesterIdentity();
 
