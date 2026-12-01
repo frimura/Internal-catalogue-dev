@@ -4119,50 +4119,32 @@ initializeApp();
   const gallery = $('quantityGallery');
   if (!gallery) return;
 
-  const dots = [...document.querySelectorAll('.q-dot')];
-  const wrap = gallery.parentElement;
-
-  // ‹ › buttons so the description is obviously reachable (phone and PC)
-  const next = document.createElement('button');
-  next.type = 'button';
-  next.className = 'q-arrow q-arrow-next';
-  next.setAttribute('aria-label', 'Description');
-  next.title = 'Description';
-  next.innerHTML = '<span class="q-arrow-icon">›</span><span class="q-arrow-label"></span>';
-
-  const prev = document.createElement('button');
-  prev.type = 'button';
-  prev.className = 'q-arrow q-arrow-prev';
-  prev.setAttribute('aria-label', 'Photo');
-  prev.title = 'Photo';
-  prev.innerHTML = '<span class="q-arrow-icon">‹</span><span class="q-arrow-label"></span>';
-
-  wrap.append(prev, next);
-
-  const go = index => gallery.scrollTo({
-    left: index * gallery.clientWidth,
-    behavior: 'smooth'
-  });
-
-  next.addEventListener('click', () => go(1));
-  prev.addEventListener('click', () => go(0));
+  // The two green dots become labelled tabs: Photo | Description
+  const tabs = [...document.querySelectorAll('.q-dot')];
 
   const sync = () => {
-    const i = Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
-    dots.forEach((dot, n) => dot.classList.toggle('active', n === i));
     const id = typeof currentLanguage !== 'undefined' && currentLanguage === 'id';
-    next.querySelector('.q-arrow-label').textContent = id ? 'Deskripsi' : 'Description';
-    prev.querySelector('.q-arrow-label').textContent = id ? 'Foto' : 'Photo';
-    next.hidden = i >= 1;
-    prev.hidden = i < 1;
+    const names = id ? ['Foto', 'Deskripsi'] : ['Photo', 'Description'];
+    const i = Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
+
+    tabs.forEach((tab, n) => {
+      tab.textContent = names[n] || '';
+      tab.classList.toggle('active', n === i);
+      tab.setAttribute('aria-selected', String(n === i));
+    });
   };
 
   gallery.addEventListener('scroll', sync, { passive: true });
+
+  tabs.forEach(tab => tab.addEventListener('click', () => {
+    gallery.scrollTo({
+      left: Number(tab.dataset.slide) * gallery.clientWidth,
+      behavior: 'smooth'
+    });
+  }));
+
   sync();
-
-  dots.forEach(dot => dot.addEventListener('click', () => go(Number(dot.dataset.slide))));
 })();
-
 (function initCartTab() {
   const KEY = 'centi_catalog_cart_collapsed_v1';
 
