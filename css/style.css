@@ -2609,50 +2609,37 @@ main {
   box-sizing: border-box;
 }
 .doc-tag.jb { background: #dcfce7; color: #166534; }
-(function initQuantityGallery() {
-  const gallery = $('quantityGallery');
-  if (!gallery) return;
+/* ‹ › buttons on the product detail card (arrow with its label underneath) */
+.quantity-gallery-wrap { position: relative; }
 
-  const dots = [...document.querySelectorAll('.q-dot')];
-  const wrap = gallery.parentElement;
-
-  // ‹ › buttons so the description is obviously reachable (phone and PC)
-  const next = document.createElement('button');
-  next.type = 'button';
-  next.className = 'q-arrow q-arrow-next';
-  next.setAttribute('aria-label', 'Description');
-  next.title = 'Description';
-  next.innerHTML = '<span class="q-arrow-icon">›</span><span class="q-arrow-label"></span>';
-
-  const prev = document.createElement('button');
-  prev.type = 'button';
-  prev.className = 'q-arrow q-arrow-prev';
-  prev.setAttribute('aria-label', 'Photo');
-  prev.title = 'Photo';
-  prev.innerHTML = '<span class="q-arrow-icon">‹</span><span class="q-arrow-label"></span>';
-
-  wrap.append(prev, next);
-
-  const go = index => gallery.scrollTo({
-    left: index * gallery.clientWidth,
-    behavior: 'smooth'
-  });
-
-  next.addEventListener('click', () => go(1));
-  prev.addEventListener('click', () => go(0));
-
-  const sync = () => {
-    const i = Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
-    dots.forEach((dot, n) => dot.classList.toggle('active', n === i));
-    const id = typeof currentLanguage !== 'undefined' && currentLanguage === 'id';
-    next.querySelector('.q-arrow-label').textContent = id ? 'Deskripsi' : 'Description';
-    prev.querySelector('.q-arrow-label').textContent = id ? 'Foto' : 'Photo';
-    next.hidden = i >= 1;
-    prev.hidden = i < 1;
-  };
-
-  gallery.addEventListener('scroll', sync, { passive: true });
-  sync();
-
-  dots.forEach(dot => dot.addEventListener('click', () => go(Number(dot.dataset.slide))));
-})();
+.q-arrow {
+  position: absolute;
+  top: calc(clamp(200px, 34vh, 300px) / 2);
+  transform: translateY(-50%);
+  z-index: 2;
+  min-width: 62px;
+  padding: 6px 8px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, .95);
+  color: var(--ink);
+  box-shadow: 0 3px 12px rgba(20, 31, 52, .18);
+  cursor: pointer;
+}
+.q-arrow-icon { font-size: 24px; line-height: 20px; padding-bottom: 2px; }
+.q-arrow-label {
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: .2px;
+  color: var(--muted);
+}
+.q-arrow:hover { background: #fff; border-color: #9aa3b2; }
+.q-arrow:active { transform: translateY(-50%) scale(.95); }
+.q-arrow[hidden] { display: none; }
+.q-arrow-next { right: 8px; }
+.q-arrow-prev { left: 8px; }
