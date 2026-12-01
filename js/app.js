@@ -3250,7 +3250,7 @@ function dayStartCheck() {
   };
 }
 /* =========================================================
-   PC EXTRAS: search always focused + description peek on hover
+   PC EXTRAS: search always focused
    (both do nothing on phones / touch screens)
    ========================================================= */
 function isPcPointer() {
@@ -3297,77 +3297,7 @@ function initSearchFocus() {
   });
 }
 
-/* ---------- description peek: floats to the right of the hovered card ---------- */
-function initDescPeek() {
-  let box = null;
-  let timer = 0;
-  let currentCard = null;
 
-  const hide = () => {
-    clearTimeout(timer);
-    currentCard = null;
-    if (box) box.classList.remove('show');
-  };
-
-  function place(card) {
-    const r = card.getBoundingClientRect();
-    const width = 340;
-
-    // Don't slide under the docked cart on wide screens
-    let limit = window.innerWidth;
-    const cart = $('cartPanel')?.getBoundingClientRect();
-    if (cart && cart.width && cart.left > 0 && cart.left < limit &&
-        !document.body.classList.contains('cart-collapsed')) limit = cart.left;
-
-    let left = r.right + 10;
-    if (left + width > limit - 8) left = Math.max(8, r.left - width - 10);   // flip to the left
-
-    box.style.width = width + 'px';
-    box.style.left = left + 'px';
-    box.style.top = '0px';
-    const height = box.offsetHeight;
-    const top = Math.min(Math.max(8, r.top), window.innerHeight - height - 8);
-    box.style.top = Math.max(8, top) + 'px';
-  }
-
-  function show(card) {
-    const sku = card.querySelector('[data-add]')?.dataset.add;
-    const product = products.find(item => item.sku === sku);
-    const text = product ? descriptionToText(product.description) : '';
-    if (!text) { hide(); return; }
-
-    if (!box) {
-      box = document.createElement('div');
-      box.id = 'descPeek';
-      document.body.appendChild(box);
-    }
-
-    box.innerHTML =
-      `<strong>${esc(product.short || product.name || product.sku)}</strong>` +
-      `<p>${esc(text)}</p>`;
-    place(card);
-    box.classList.add('show');
-  }
-
-  const list = $('productList');
-  if (!list) return;
-
-  list.addEventListener('mouseover', event => {
-    if (!isPcPointer()) return;
-    const card = event.target.closest('.product-card');
-    if (!card || card === currentCard) return;
-    clearTimeout(timer);
-    currentCard = card;
-    box?.classList.remove('show');
-    timer = setTimeout(() => { if (currentCard === card) show(card); }, 250);
-  });
-
-  list.addEventListener('mouseleave', hide);
-  list.addEventListener('click', hide);
-  window.addEventListener('scroll', hide, { passive: true });
-  window.addEventListener('blur', hide);
-  document.addEventListener('keydown', hide);
-}
 function initDayStart() {
   setTimeout(dayStartCheck, 1500);
   document.addEventListener('visibilitychange', () => {
@@ -3380,7 +3310,6 @@ function initializeApp() {
     initSwipe();
   initDayStart();
     initSearchFocus();
-  initDescPeek();
   applyLanguage();
   ensureRequesterIdentity();
 
@@ -4185,25 +4114,53 @@ initializeApp();
   const cartBtn = $('printNotaCart');
   if (cartBtn) cartBtn.addEventListener('click', printCartNota);
 })();
+
 (function initQuantityGallery() {
   const gallery = $('quantityGallery');
   if (!gallery) return;
 
   const dots = [...document.querySelectorAll('.q-dot')];
+  const wrap = gallery.parentElement;
+
+  // ‹ › buttons so the description is obviously reachable (phone and PC)
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.className = 'q-arrow q-arrow-next';
+  next.setAttribute('aria-label', 'Description');
+  next.title = 'Description';
+  next.innerHTML = '<span class="q-arrow-icon">›</span><span class="q-arrow-label"></span>';
+
+  const prev = document.createElement('button');
+  prev.type = 'button';
+  prev.className = 'q-arrow q-arrow-prev';
+  prev.setAttribute('aria-label', 'Photo');
+  prev.title = 'Photo';
+  prev.innerHTML = '<span class="q-arrow-icon">‹</span><span class="q-arrow-label"></span>';
+
+  wrap.append(prev, next);
+
+  const go = index => gallery.scrollTo({
+    left: index * gallery.clientWidth,
+    behavior: 'smooth'
+  });
+
+  next.addEventListener('click', () => go(1));
+  prev.addEventListener('click', () => go(0));
 
   const sync = () => {
     const i = Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
     dots.forEach((dot, n) => dot.classList.toggle('active', n === i));
+    const id = typeof currentLanguage !== 'undefined' && currentLanguage === 'id';
+    next.querySelector('.q-arrow-label').textContent = id ? 'Deskripsi' : 'Description';
+    prev.querySelector('.q-arrow-label').textContent = id ? 'Foto' : 'Photo';
+    next.hidden = i >= 1;
+    prev.hidden = i < 1;
   };
 
   gallery.addEventListener('scroll', sync, { passive: true });
+  sync();
 
-  dots.forEach(dot => dot.addEventListener('click', () => {
-    gallery.scrollTo({
-      left: Number(dot.dataset.slide) * gallery.clientWidth,
-      behavior: 'smooth'
-    });
-  }));
+  dots.forEach(dot => dot.addEventListener('click', () => go(Number(dot.dataset.slide))));
 })();
 
 (function initCartTab() {
