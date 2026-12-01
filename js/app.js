@@ -1942,6 +1942,28 @@ function paintDateBar() {
   const { value, days } = DATE_FILTER;
 
   input.value = value;
+    let label = $('dateLabel');
+  if (!label) {
+    const wrap = document.createElement('label');
+    wrap.style.cssText = 'position:relative;flex:1 1 170px;min-width:0;height:38px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:10px;background:#fff;font-weight:700;font-size:13px;color:var(--ink);overflow:hidden';
+    label = document.createElement('span');
+    label.id = 'dateLabel';
+    label.style.cssText = 'padding:0 8px;white-space:nowrap;pointer-events:none';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.append(label, input);
+  }
+  input.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer';
+
+  const loc = currentLanguage === 'id' ? 'id-ID' : 'en-GB';
+  const fmt = key => {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString(loc, { weekday: 'short', day: 'numeric', month: 'short' });
+  };
+  label.textContent = !value
+    ? (currentLanguage === 'id' ? 'Semua tanggal' : 'All dates')
+    : days > 1
+      ? `${fmt(addDays(value, -(days - 1)))} – ${fmt(value)}`
+      : fmt(value);
   $('dateToday')?.classList.toggle('is-active', value === today && days === 1);
   $('dateAll')?.classList.toggle('is-active', value === '');
 
