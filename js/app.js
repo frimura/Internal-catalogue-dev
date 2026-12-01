@@ -1885,6 +1885,8 @@ function saveCurrentOrder() {
   renderCartInfo();
     showToast(`${order.invoiceNumber} saved`);
   if (window.syncSavedToServer) window.syncSavedToServer(order);
+    cart = {};
+  saveCart();
 }
 /* ---------- customer badge + date filter + search (Saved Orders) ---------- */
 function typeBadge(type) {
@@ -2481,6 +2483,8 @@ if (!response.ok || !result.ok) {
     showToast(t('sentTelegram'));
         markNoUsed('telegram', { tgRev: rev });
    if (window.telegramSent) window.telegramSent(telegramPayment, order);
+        cart = {};
+    saveCart();          // also clears the order number, ongkir and source
      
   } catch (error) {
     showToast(`${t('orderFailed')}: ${error.message}. ${t('sendFailedCopy')}`);
