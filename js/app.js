@@ -1024,7 +1024,14 @@ fetchAndDisplayProductStock(sku);
   $('quantityPanel').classList.remove('hidden');
      $('quantityGallery').scrollLeft = 0;
 }
-
+  // PC: jump straight into the quantity box so typed digits go in
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+    setTimeout(() => {
+      const q = $('productQuantity');
+      q.focus();
+      q.select();
+    }, 60);
+  }
 function closeQuantitySelector() {
   $('quantityOverlay').classList.add('hidden');
   $('quantityPanel').classList.add('hidden');
@@ -1309,7 +1316,44 @@ function updateCartStockDisplay(sku, message) {
     ? '⚠ Stok mungkin tidak cukup'
     : '⚠ Stock may be insufficient';
 }
+/* ---------- add-to-cart animation: a "+qty" chip flies to the cart button ---------- */
+function flyToCart(quantity) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
+  const from = $('confirmAddToCart')?.getBoundingClientRect();
+  let target = $('cartTop');
+  let to = target?.getBoundingClientRect();
+  if (!to || !to.width) { target = $('navCart'); to = target?.getBoundingClientRect(); }
+  if (!from || !from.width || !to || !to.width) return;
+
+  const dot = document.createElement('div');
+  dot.textContent = '+' + quantity;
+  dot.style.cssText =
+    'position:fixed;z-index:9999;left:0;top:0;min-width:34px;height:34px;' +
+    'padding:0 9px;box-sizing:border-box;border-radius:17px;background:#8f0010;' +
+    'color:#fff;font:700 14px Arial,sans-serif;display:flex;align-items:center;' +
+    'justify-content:center;pointer-events:none;' +
+    'box-shadow:0 4px 14px rgba(143,0,16,.35)';
+  document.body.appendChild(dot);
+
+  const sx = from.left + from.width / 2 - 17;
+  const sy = from.top + from.height / 2 - 17;
+  const ex = to.left + to.width / 2 - 17;
+  const ey = to.top + to.height / 2 - 17;
+
+  dot.animate([
+    { transform: `translate(${sx}px,${sy}px) scale(1)`, opacity: 1 },
+    { transform: `translate(${(sx + ex) / 2}px,${Math.min(sy, ey) - 70}px) scale(1.15)`,
+      opacity: 1, offset: 0.5 },
+    { transform: `translate(${ex}px,${ey}px) scale(.45)`, opacity: 0.25 }
+  ], { duration: 520, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => {
+    dot.remove();
+    target.animate(
+      [{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }],
+      { duration: 260, easing: 'ease-out' }
+    );
+  };
+}
 function confirmAddToCart() {
   if (!selectedProduct) return;
 
@@ -1319,7 +1363,7 @@ function confirmAddToCart() {
   );
 
   const sku = selectedProduct.sku;
-
+  flyToCart(quantity);
   addToCart(sku, quantity);
   closeQuantitySelector();
 
@@ -2805,7 +2849,14 @@ function bindEvents() {
   };
 
   $('productQuantity').addEventListener('input', updateQuantitySubtotal);
-
+  $('productQuantity').addEventListener('keydown', event => {
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      confirmAddToCart();
+    } else if (event.key === 'Escape') {
+      closeQuantitySelector();
+    }
+  });
   $('productQuantity').addEventListener('focus', event => {
     event.target.value = '';
     updateQuantitySubtotal();
