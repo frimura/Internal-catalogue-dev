@@ -2609,31 +2609,50 @@ main {
   box-sizing: border-box;
 }
 .doc-tag.jb { background: #dcfce7; color: #166534; }
-/* Description peek (PC hover) */
-#descPeek {
-  position: fixed;
-  z-index: 60;
-  max-height: 70vh;
-  overflow: hidden;
-  padding: 14px 16px;
-  box-sizing: border-box;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: #fff;
-  color: var(--ink);
-  box-shadow: 0 12px 34px rgba(20, 31, 52, .18);
-  pointer-events: none;
-  opacity: 0;
-  transform: translateX(-6px);
-  transition: opacity .14s ease, transform .14s ease;
-}
-#descPeek.show { opacity: 1; transform: none; }
-#descPeek strong { display: block; margin-bottom: 8px; font-size: 14px; }
-#descPeek p {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.5;
-  color: #475569;
-  white-space: pre-line;
-}
-@media (hover: none), (pointer: coarse) { #descPeek { display: none !important; } }
+(function initQuantityGallery() {
+  const gallery = $('quantityGallery');
+  if (!gallery) return;
+
+  const dots = [...document.querySelectorAll('.q-dot')];
+  const wrap = gallery.parentElement;
+
+  // ‹ › buttons so the description is obviously reachable (phone and PC)
+  const next = document.createElement('button');
+  next.type = 'button';
+  next.className = 'q-arrow q-arrow-next';
+  next.setAttribute('aria-label', 'Description');
+  next.title = 'Description';
+  next.innerHTML = '<span class="q-arrow-icon">›</span><span class="q-arrow-label"></span>';
+
+  const prev = document.createElement('button');
+  prev.type = 'button';
+  prev.className = 'q-arrow q-arrow-prev';
+  prev.setAttribute('aria-label', 'Photo');
+  prev.title = 'Photo';
+  prev.innerHTML = '<span class="q-arrow-icon">‹</span><span class="q-arrow-label"></span>';
+
+  wrap.append(prev, next);
+
+  const go = index => gallery.scrollTo({
+    left: index * gallery.clientWidth,
+    behavior: 'smooth'
+  });
+
+  next.addEventListener('click', () => go(1));
+  prev.addEventListener('click', () => go(0));
+
+  const sync = () => {
+    const i = Math.round(gallery.scrollLeft / Math.max(1, gallery.clientWidth));
+    dots.forEach((dot, n) => dot.classList.toggle('active', n === i));
+    const id = typeof currentLanguage !== 'undefined' && currentLanguage === 'id';
+    next.querySelector('.q-arrow-label').textContent = id ? 'Deskripsi' : 'Description';
+    prev.querySelector('.q-arrow-label').textContent = id ? 'Foto' : 'Photo';
+    next.hidden = i >= 1;
+    prev.hidden = i < 1;
+  };
+
+  gallery.addEventListener('scroll', sync, { passive: true });
+  sync();
+
+  dots.forEach(dot => dot.addEventListener('click', () => go(Number(dot.dataset.slide))));
+})();
