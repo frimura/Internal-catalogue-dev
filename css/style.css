@@ -2609,3 +2609,31 @@ main {
   box-sizing: border-box;
 }
 .doc-tag.jb { background: #dcfce7; color: #166534; }
+/* Description peek (PC hover) */
+#descPeek {
+  position: fixed;
+  z-index: 60;
+  max-height: 70vh;
+  overflow: hidden;
+  padding: 14px 16px;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--ink);
+  box-shadow: 0 12px 34px rgba(20, 31, 52, .18);
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition: opacity .14s ease, transform .14s ease;
+}
+#descPeek.show { opacity: 1; transform: none; }
+#descPeek strong { display: block; margin-bottom: 8px; font-size: 14px; }
+#descPeek p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #475569;
+  white-space: pre-line;
+}
+@media (hover: none), (pointer: coarse) { #descPeek { display: none !important; } }
