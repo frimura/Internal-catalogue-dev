@@ -1943,7 +1943,6 @@ function paintDateBar() {
 
   input.value = value;
   $('dateToday')?.classList.toggle('is-active', value === today && days === 1);
-  $('dateRange')?.classList.toggle('is-active', !!value && days > 1);
   $('dateAll')?.classList.toggle('is-active', value === '');
 
   const single = value && days === 1;
@@ -1965,10 +1964,6 @@ DATE_FILTER.value = dateKey(new Date());       // default view = today
 $('dateToday')?.addEventListener('click', () => setDateFilter(dateKey(new Date())));
 $('dateAll')?.addEventListener('click', () => setDateFilter(''));
 $('dateFilter')?.addEventListener('change', e => setDateFilter(e.target.value));
-
-// Today and the 5 days before it (Saturday shows back to Monday)
-$('dateRange')?.addEventListener('click', () =>
-  setDateFilter(dateKey(new Date()), DATE_BACK_MAX + 1));
 
 $('datePrev')?.addEventListener('click', () => {
   const today = dateKey(new Date());
