@@ -4054,21 +4054,29 @@ initializeApp();
     showToast('Membuat nota…');
 
     try {
-      const pages = await generatePages({
-        ...base,
-        customerName: details.name,
-       customerType: details.customerType,
-                payment: details.payment,
-        docType: details.docType
-      });
-            const merged = {
-        ...base,
-        customerType: details.customerType,
-        docType: details.docType
-      };
-      if (window.saveOrderToServer) window.saveOrderToServer(merged, details);
-      if (details.action === 'whatsapp') await sendWhatsApp(pages, merged);
-      else await printPages(pages, merged);
+      if (details.action === 'whatsapp') {
+  const pages = await generatePages({
+    ...base,
+    customerName: details.name,
+    customerType: details.customerType,
+    payment: details.payment,
+    docType: details.docType
+  });
+  await sendWhatsApp(pages, merged);
+} else {
+  await window.Centi58Print.enqueue({
+    ...base,
+    customerName: details.name,
+    customerType: details.customerType,
+    payment: details.payment,
+    docType: details.docType
+  }, {
+    endpoint: `${https://rtvxegwgcjoxcmmojhqk.supabase.co}/functions/v1/print-bridge`,
+    publishableKey: sb_publishable_but9O4L_QdZiTDU01hVn7w_UJ3VAYa6,
+    pin: settings.pin
+  });
+  showToast('Receipt sent to the PC print queue');
+}
     } catch (error) {
       console.error('Nota failed:', error);
       showToast('Gagal membuat nota');
