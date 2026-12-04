@@ -3588,26 +3588,27 @@ initializeApp();
 
           <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">
             Nama pelanggan (opsional)
-            <label style="display:block;font-size:12px;font-weight:700;margin:0 0 6px">
-  Ukuran cetak
-</label>
-<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
-  <button type="button" data-print-size="58mm"
-    style="padding:11px 6px;border:1px solid #e7eaf0;border-radius:9px;
-           font-size:13px;font-weight:700;cursor:pointer">
-    58 mm · Struk
-  </button>
-  <button type="button" data-print-size="A5"
-    style="padding:11px 6px;border:1px solid #e7eaf0;border-radius:9px;
-           font-size:13px;font-weight:700;cursor:pointer">
-    A5 Docs
-  </button>
-</div>
           </label>
           <input id="notaNameInput" type="text" autocomplete="off"
                  placeholder="Kosongkan = jenis pelanggan saja"
                  style="width:100%;padding:11px;border:1px solid #e7eaf0;
                         border-radius:9px;font-size:14px;box-sizing:border-box">
+
+          <label style="display:block;font-size:12px;font-weight:700;margin:14px 0 6px">
+            Ukuran cetak
+          </label>
+          <div id="notaPrintSizeGroup" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+            <button type="button" data-print-size="58mm"
+              style="padding:11px 6px;border:1px solid #e7eaf0;border-radius:9px;
+                     font-size:13px;font-weight:700;cursor:pointer">
+              58 mm · Struk
+            </button>
+            <button type="button" data-print-size="A5"
+              style="padding:11px 6px;border:1px solid #e7eaf0;border-radius:9px;
+                     font-size:13px;font-weight:700;cursor:pointer">
+              A5 Docs
+            </button>
+          </div>
                         
           <label style="display:block;font-size:12px;font-weight:700;margin:14px 0 6px">
             Jenis pelanggan
@@ -3659,16 +3660,24 @@ initializeApp();
         b.style.borderColor = on ? '#16845b' : '#e7eaf0';
       });
       const docButtons = [...overlay.querySelectorAll('[data-doc]')];
-const printSizeButtons = [...overlay.querySelectorAll('[data-print-size]')];
+      const printSizeButtons = [...overlay.querySelectorAll('[data-print-size]')];
       const payLabel = overlay.querySelector('#notaPayLabel');
       const payGrid = payLabel.nextElementSibling;
+      const printSizeGroup = overlay.querySelector('#notaPrintSizeGroup');
+      const print58Button = overlay.querySelector('[data-print-size="58mm"]');
 
-const paintPrintSize = () => printSizeButtons.forEach(b => {
-  const on = b.dataset.printSize === printSize;
-  b.style.background = on ? '#16845b' : '#fff';
-  b.style.color = on ? '#fff' : '#172033';
-  b.style.borderColor = on ? '#16845b' : '#e7eaf0';
-});
+      const paintPrintSize = () => {
+        const isInvoice = docType === 'Invoice';
+        if (isInvoice) printSize = 'A5';
+        print58Button.hidden = isInvoice;
+        printSizeGroup.style.gridTemplateColumns = isInvoice ? '1fr' : '1fr 1fr';
+        printSizeButtons.forEach(b => {
+          const on = b.dataset.printSize === printSize;
+          b.style.background = on ? '#16845b' : '#fff';
+          b.style.color = on ? '#fff' : '#172033';
+          b.style.borderColor = on ? '#16845b' : '#e7eaf0';
+        });
+      };
 
       const paintDoc = () => {
         docButtons.forEach(b => {
@@ -3684,19 +3693,28 @@ const paintPrintSize = () => printSizeButtons.forEach(b => {
       };
 
       docButtons.forEach(b => b.addEventListener('click', () => {
-  docType = b.dataset.doc;
-  payment = docType === 'Nota' ? 'Cash' : '';
-  paint();
-  paintDoc();
-}));
+        docType = b.dataset.doc;
+        payment = docType === 'Nota' ? 'Cash' : '';
+        printSize = docType === 'Invoice' ? 'A5' : '58mm';
+        paint();
+        paintDoc();
+        paintPrintSize();
+      }));
 
-printSizeButtons.forEach(b => b.addEventListener('click', () => {
-  printSize = b.dataset.printSize;
-  paintPrintSize();
-}));
+      printSizeButtons.forEach(b => b.addEventListener('click', () => {
+        if (docType === 'Invoice') return;
+        printSize = b.dataset.printSize;
+        paintPrintSize();
+      }));
 
-paintPrintSize();
-paintDoc();
+      payButtons.forEach(b => b.addEventListener('click', () => {
+        payment = docType === 'Invoice' && payment === b.dataset.pay ? '' : b.dataset.pay;
+        paint();
+      }));
+
+      paint();
+      paintPrintSize();
+      paintDoc();
 
                  overlay.id = 'notaPopupOverlay';
       history.pushState({ centiNota: true }, '', location.href);
