@@ -4053,34 +4053,49 @@ initializeApp();
 
     showToast('Membuat nota…');
 
-    try {
-      if (details.action === 'whatsapp') {
-  const pages = await generatePages({
+  try {
+  const merged = {
     ...base,
-    customerName: details.name,
     customerType: details.customerType,
-    payment: details.payment,
     docType: details.docType
-  });
-  await sendWhatsApp(pages, merged);
-} else {
-  await window.Centi58Print.enqueue({
-    ...base,
-    customerName: details.name,
-    customerType: details.customerType,
-    payment: details.payment,
-    docType: details.docType
-  }, {
-    endpoint: `${https://rtvxegwgcjoxcmmojhqk.supabase.co}/functions/v1/print-bridge`,
-    publishableKey: sb_publishable_but9O4L_QdZiTDU01hVn7w_UJ3VAYa6,
-    pin: settings.pin
-  });
-  showToast('Receipt sent to the PC print queue');
-}
-    } catch (error) {
-      console.error('Nota failed:', error);
-      showToast('Gagal membuat nota');
+  };
+
+  if (window.saveOrderToServer) {
+    window.saveOrderToServer(merged, details);
+  }
+
+  if (details.action === 'whatsapp') {
+    const pages = await generatePages({
+      ...base,
+      customerName: details.name,
+      customerType: details.customerType,
+      payment: details.payment,
+      docType: details.docType
+    });
+    await sendWhatsApp(pages, merged);
+  } else {
+    if (!window.Centi58Print) {
+      throw new Error('print58.js is not loaded');
     }
+
+    await window.Centi58Print.enqueue({
+      ...base,
+      customerName: details.name,
+      customerType: details.customerType,
+      payment: details.payment,
+      docType: details.docType
+    }, {
+      endpoint: `${SUPABASE_URL}/functions/v1/print-bridge`,
+      publishableKey: SUPABASE_PUBLIC_KEY,
+      pin: settings.pin
+    });
+
+    showToast('Receipt sent to the PC print queue');
+  }
+} catch (error) {
+  console.error('Nota failed:', error);
+  showToast('Gagal membuat nota');
+}
   }
 
   function printSavedNota(id) {
