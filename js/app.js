@@ -3561,7 +3561,8 @@ initializeApp();
      function askDetails(defaultType, defaultDoc) {
     return new Promise(resolve => {
       let payment = defaultDoc === 'Invoice' ? '' : 'Cash';
-             let docType = defaultDoc || 'Nota';
+      let docType = defaultDoc || 'Nota';
+      let printSize = '58mm';
 
       const overlay = document.createElement('div');
       overlay.style.cssText =
@@ -3587,6 +3588,21 @@ initializeApp();
 
           <label style="display:block;font-size:12px;font-weight:700;margin-bottom:6px">
             Nama pelanggan (opsional)
+            <label style="display:block;font-size:12px;font-weight:700;margin:0 0 6px">
+  Ukuran cetak
+</label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+  <button type="button" data-print-size="58mm"
+    style="padding:11px 6px;border:1px solid #e7eaf0;border-radius:9px;
+           font-size:13px;font-weight:700;cursor:pointer">
+    58 mm · Struk
+  </button>
+  <button type="button" data-print-size="A5"
+    style="padding:11px 6px;border:1px solid #e7eaf0;border-radius:9px;
+           font-size:13px;font-weight:700;cursor:pointer">
+    A5 Docs
+  </button>
+</div>
           </label>
           <input id="notaNameInput" type="text" autocomplete="off"
                  placeholder="Kosongkan = jenis pelanggan saja"
@@ -3643,8 +3659,16 @@ initializeApp();
         b.style.borderColor = on ? '#16845b' : '#e7eaf0';
       });
       const docButtons = [...overlay.querySelectorAll('[data-doc]')];
+const printSizeButtons = [...overlay.querySelectorAll('[data-print-size]')];
       const payLabel = overlay.querySelector('#notaPayLabel');
       const payGrid = payLabel.nextElementSibling;
+
+const paintPrintSize = () => printSizeButtons.forEach(b => {
+  const on = b.dataset.printSize === printSize;
+  b.style.background = on ? '#16845b' : '#fff';
+  b.style.color = on ? '#fff' : '#172033';
+  b.style.borderColor = on ? '#16845b' : '#e7eaf0';
+});
 
       const paintDoc = () => {
         docButtons.forEach(b => {
@@ -3660,17 +3684,19 @@ initializeApp();
       };
 
       docButtons.forEach(b => b.addEventListener('click', () => {
-        docType = b.dataset.doc;
-        payment = docType === 'Nota' ? 'Cash' : '';
-        paint();
-        paintDoc();
-      }));
-      paintDoc();
-      payButtons.forEach(b => b.addEventListener('click', () => {
-        payment = docType === 'Invoice' && payment === b.dataset.pay ? '' : b.dataset.pay;
-        paint();
-      }));
-      paint();
+  docType = b.dataset.doc;
+  payment = docType === 'Nota' ? 'Cash' : '';
+  paint();
+  paintDoc();
+}));
+
+printSizeButtons.forEach(b => b.addEventListener('click', () => {
+  printSize = b.dataset.printSize;
+  paintPrintSize();
+}));
+
+paintPrintSize();
+paintDoc();
 
                  overlay.id = 'notaPopupOverlay';
       history.pushState({ centiNota: true }, '', location.href);
@@ -3702,7 +3728,8 @@ initializeApp();
             name: input.value.trim(),
             payment,
                         customerType: overlay.querySelector('#notaTypeSelect').value,
-            docType
+           docType,
+          printSize
           }));
 
             if (!window.matchMedia('(pointer: coarse)').matches) input.focus();
@@ -4073,6 +4100,15 @@ initializeApp();
       docType: details.docType
     });
     await sendWhatsApp(pages, merged);
+    } else if (details.printSize === 'A5') {
+    const pages = await generatePages({
+      ...base,
+      customerName: details.name,
+      customerType: details.customerType,
+      payment: details.payment,
+      docType: details.docType
+    });
+    await printPages(pages, merged);
   } else {
     if (!window.Centi58Print) {
       throw new Error('print58.js is not loaded');
